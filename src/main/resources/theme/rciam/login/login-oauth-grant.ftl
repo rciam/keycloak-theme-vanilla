@@ -19,7 +19,12 @@
                     <#list oauth.clientScopesRequested as clientScope>
                         <li class="li-disc">
                             <b>
-                                <span>${advancedMsg(clientScope.consentScreenText)}</span>
+                                <span><#if !clientScope.dynamicScopeParameter??>
+                                            ${advancedMsg(clientScope.consentScreenText)}
+                                       <#else>
+                                             ${advancedMsg(clientScope.consentScreenText)}: ${clientScope.dynamicScopeParameter}
+                                       </#if>
+                                </span>
                             </b>
                         </li>
                     </#list>
