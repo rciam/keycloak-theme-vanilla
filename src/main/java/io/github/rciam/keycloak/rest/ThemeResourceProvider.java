@@ -80,6 +80,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -163,18 +164,43 @@ public class ThemeResourceProvider implements RealmResourceProvider {
 
     @GET
     @Path("/resource/{filename}")
-    @Produces(MediaType.APPLICATION_OCTET_STREAM)
+    @Produces(MediaType.WILDCARD)
     public Response getResource(@PathParam("filename") String filename) {
         RealmModel realm = session.getContext().getRealm();
         byte[] data = resources.getResource(new CacheKey(realm.getName(), filename));
 
-        if(data == null)
-            return Response.status(404).entity("Could not find the resource "+filename).build();
+        if (data == null) {
+            return Response.status(Response.Status.NOT_FOUND)
+                    .type(MediaType.TEXT_PLAIN)
+                    .entity("Could not find the resource " + filename)
+                    .build();
+        }
 
-        return Response.ok()
-                .header("Content-Disposition","attachment; filename=\"" + filename + "\"")
-                .entity(data)
+        String mediaType = resolveMediaType(filename);
+        String disposition = MediaType.APPLICATION_OCTET_STREAM.equals(mediaType)
+                ? "attachment"
+                : "inline";
+
+        return Response.ok(data, mediaType)
+                .header("Content-Disposition", disposition + "; filename=\"" + filename + "\"")
                 .build();
+    }
+
+    private String resolveMediaType(String filename) {
+        if (filename == null) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+
+        String lowerFilename = filename.toLowerCase(Locale.ROOT);
+        if (lowerFilename.endsWith(".png")) {
+            return "image/png";
+        } else if (lowerFilename.endsWith(".svg")) {
+            return "image/svg+xml";
+        } else if (lowerFilename.endsWith(".jpg") || lowerFilename.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+
+        return MediaType.APPLICATION_OCTET_STREAM;
     }
 
     @POST
